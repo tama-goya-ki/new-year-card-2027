@@ -8,7 +8,7 @@ window.PACK = (cv, img) => {
   // 破れ目のぎざぎざ
   const edge = (x) => LINE + 2.2 * Math.sin(x * .19) + 1.6 * Math.sin(x * .53 + 1) + 1.1 * Math.sin(x * 1.7 + 2);
   const cut = (from, to, up) => { g.beginPath(); g.moveTo(from, up ? -4 : H + 4); for (let x = from; x <= to; x += 2) g.lineTo(x, edge(x) + (up ? .6 : 0)); g.lineTo(to, edge(to)); g.lineTo(to, up ? -4 : H + 4); g.closePath(); g.clip(); };
-  const put = () => { if (foil) g.drawImage(paper, 0, 0, W, H); else g.drawImage(img, 0, 0, W, H); };
+  const put = () => { if (foil) g.drawImage(paper, 0, 0, W, H); else { g.drawImage(img, 0, 0, W, H); if (!pull) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(6, LINE); g.lineTo(W - 6, LINE); g.stroke(); } } };
   function draw() {
     const D = cv.width / (W + 80); g.setTransform(D, 0, 0, D, 40 * D, 70 * D); g.clearRect(-40, -70, W + 80, H + 200);
     // 下の袋

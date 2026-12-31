@@ -6,7 +6,12 @@
   document.documentElement.lang = lang;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const out = (k) => 1 - (1 - k) ** 3, inout = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), back = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
-  const box = $('phone'), tap = $('tap'), hint = $('hint'), card = $('card'), inner = $('cardIn'), packEl = $('pack'), yearEl = $('year'), msg = $('msg'), sky = $('sky');
+  const box = $('phone'), tap = $('tap'), hint = $('hint'), card = $('card'), inner = $('cardIn'), packEl = $('pack'), msg = $('msg'), sky = $('sky');
+  let yearEl = $('year');
+  // WebGL の絵が、ちゃんと画面に写るか。写らない機種では、ふつうの絵と文字に切り替える / fall back to plain pictures and text where WebGL does not show up
+  const glOK = (() => { try { const c = document.createElement('canvas'), d = document.createElement('canvas'); c.width = c.height = d.width = d.height = 4; const g = c.getContext('webgl'), x = d.getContext('2d'); g.clearColor(1, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); x.drawImage(c, 0, 0); return x.getImageData(1, 1, 1, 1).data[0] > 200; } catch { return false; } })();
+  if (!glOK) for (const k of ['FOIL', 'KIRA', 'NUM3D', 'HNY3D', 'SHINE']) window[k] = () => null;
+  const flat = (el, text) => { const p = document.createElement('p'); p.id = el.id; p.className = el.className + ' flat'; p.textContent = text; p.setAttribute('aria-hidden', 'true'); el.replaceWith(p); return p; };
   const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = src; });
 
   // ---- 動き：ms かけて 0→1 を fn に渡す / run fn with 0→1 over ms
@@ -16,6 +21,7 @@
 
   sky.src = C.start; const pics = C.cards.map((c) => load(c.img));
   const stars = window.KIRA($('stars')), year = window.NUM3D(yearEl, C.from, C.to), shine = window.SHINE($('shine')); let words = null, pack = null;
+  if (!year) yearEl = flat(yearEl, C.from);
   if (!shine) { $('shine').hidden = true; $('plain').hidden = false; }
   const say = (s) => { $('live').textContent = s; }, label = (s) => tap.setAttribute('aria-label', s), HINT = { start: 'TAP TO OPEN', pack: 'SWIPE TO TEAR', card: 'NEXT' };
   hint.textContent = HINT.start; label(lang === 'ja' ? 'タップして、カードをひらく' : 'Tap to open the card'); msg.textContent = t(C.message);
@@ -23,7 +29,7 @@
   async function put(i) { n = i % C.cards.length; const c = C.cards[n], im = await pics[n]; if (shine) shine.show(im); else $('plain').src = c.img; $('name').textContent = c.name; hint.textContent = `NEXT ${n + 1}/${C.cards.length}`; say(`${c.name}. ${t(c.alt)}`); }
 
   async function toPack() {
-    mode = 'wait'; if (year) year.next();
+    mode = 'wait'; if (year) year.next(); else yearEl.textContent = C.to;
     packEl.width = Math.round(packEl.parentNode.clientWidth * 2); packEl.height = Math.round(packEl.width * 580 / 380); const im = await load(C.start); pack = window.PACK(packEl, im); packEl.hidden = false; packEl.style.opacity = 0;
     await sleep(1500); move(500, (k) => { hint.style.opacity = 1 - k; });
     move(700, (k) => { yearEl.style.transform = `translateY(${-inout(k) * 60}cqh)`; });
@@ -46,7 +52,7 @@
       packEl.style.transform = `translateY(${inout(clamp((k - .4) / .6)) * 110}cqh)`;
     }, 120);
     card.style.transform = ''; packEl.hidden = true; pack.stop(); if (year) year.stop(); yearEl.hidden = true;
-    words = window.HNY3D($('words')); if (words) words.go();
+    words = window.HNY3D($('words')); if (words) words.go(); else flat($('words'), 'HAPPY\nNEW YEAR');
     label(lang === 'ja' ? '次のカード' : 'Next card'); move(600, (k) => { msg.style.opacity = hint.style.opacity = k; }, 500); mode = 'card'; if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) $('tilt').hidden = false;
   }
 
